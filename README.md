@@ -1,58 +1,82 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# IMPRODEV
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application de gestion commerciale en français, développée avec Laravel, Blade et Tailwind CSS. Les montants sont exprimés en FCFA.
 
-## About Laravel
+## Fonctionnalités
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Tableau de bord : devis, montants acceptés, attente de réponse et solde des caisses.
+- Gestion des clients et du catalogue produits/services.
+- Création et suivi des devis, calcul des lignes, remise et TVA (18 % par défaut, modifiable par devis), PDF téléchargeable.
+- Caisses multiples, entrées et sorties catégorisées, soldes calculés à partir de l’historique.
+- Gestion des catégories de caisse, avec protection des catégories déjà utilisées.
+- Transferts entre caisses et apports personnels, séparés des dépenses.
+- Rapports filtrables par dates et caisse, graphique mensuel et export PDF.
+- Connexion protégée; création de l’unique premier compte administrateur lors de la configuration initiale.
+- Accès séparés par rôle entre les devis, la caisse et l’administration des comptes.
+- Historique des créateurs de devis, opérations de caisse et approvisionnements.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Utilisateurs et permissions
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Seul l’administrateur peut ouvrir **Utilisateurs** et créer, modifier ou supprimer les comptes. Il peut attribuer l’un des rôles suivants :
 
-## Learning Laravel
+| Rôle | Permissions |
+| --- | --- |
+| Administrateur | Accès complet et gestion des utilisateurs |
+| Gestion des devis | Clients, produits et devis; aucun accès à la caisse |
+| Gestion de la caisse | Caisses, transferts, rapports et encaissement des devis acceptés; aucun accès à la gestion des devis |
+| Devis et caisse | Accès aux deux modules; aucun accès à la gestion des utilisateurs |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Un devis accepté peut être consulté par un utilisateur de caisse pour l’encaisser, mais seul un utilisateur ayant accès au module devis peut en modifier les informations. Les opérations enregistrent leur auteur; un compte ayant des opérations dans l’historique ne peut pas être supprimé, mais son rôle peut être modifié.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+L’administrateur peut aussi réinitialiser le mot de passe d’un compte (5 caractères minimum) et le déconnecter de toutes ses sessions. Une réinitialisation de mot de passe invalide également ses sessions ouvertes. Les rôles ont des badges de couleur distincts dans la liste des comptes.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Après la configuration initiale, connectez-vous comme administrateur et ouvrez **Utilisateurs** pour créer les autres comptes.
 
-## Agentic Development
+## Prérequis
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- PHP 8.3 ou ultérieur avec `pdo_mysql`, `mbstring`, `xml`, `curl` et `gd`.
+- Composer 2.
+- MySQL ou MariaDB.
+- Node.js et npm.
+
+## Installation
+
+1. Créez une base MySQL et un compte dédié. Par exemple :
+
+   ```sql
+   CREATE DATABASE bd_improdev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+2. Copiez `.env.example` vers `.env`, puis renseignez `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD`. Le nom de base initial est `bd_improdev`. Ne publiez jamais votre fichier `.env`.
+
+3. Installez les dépendances et préparez l’application :
+
+   ```bash
+   composer install
+   php artisan key:generate
+   npm install
+   npm run build
+   php artisan migrate --seed
+   ```
+
+4. Lancez le serveur de développement :
+
+   ```bash
+   php artisan serve
+   ```
+
+5. Ouvrez <http://127.0.0.1:8000>. Au premier accès, créez le compte administrateur. Les caisses de départ et les catégories courantes sont créées par `php artisan db:seed`.
+
+## Développement
+
+Pour surveiller et reconstruire les assets pendant le développement :
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+npm run dev
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Les tests automatisés utilisent SQLite en mémoire :
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+```

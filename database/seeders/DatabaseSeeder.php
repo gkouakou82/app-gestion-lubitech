@@ -2,24 +2,29 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Caisse;
+use App\Models\CategorieCaisse;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        foreach ([
+            ['name' => 'Vente', 'type' => 'entree'],
+            ['name' => 'Devis', 'type' => 'entree'],
+            ['name' => 'Autre', 'type' => 'entree'],
+            ['name' => 'Achat', 'type' => 'sortie'],
+            ['name' => 'Salaire', 'type' => 'sortie'],
+            ['name' => 'Loyer', 'type' => 'sortie'],
+            ['name' => 'Transport', 'type' => 'sortie'],
+            ['name' => 'Autre', 'type' => 'sortie'],
+        ] as $category) {
+            CategorieCaisse::firstOrCreate($category);
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach (['Caisse Espèces', 'Caisse Orange Money', 'Caisse Wave', 'Caisse Banque'] as $name) {
+            Caisse::firstOrCreate(['name' => $name], ['opening_balance' => 0]);
+        }
     }
 }
