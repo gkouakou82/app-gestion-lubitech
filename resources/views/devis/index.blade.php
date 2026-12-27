@@ -1,7 +1,7 @@
 @extends('proforma.layout')
 @section('title', 'Liste des Proformas')
 @section('proforma_content')
-    <div class="page-heading">
+    <div class="page-heading" style="flex-direction:column;align-items:flex-start;gap:12px">
         <div><h1>Facture Proforma</h1><p>Créez vos factures proforma, suivez leur statut, dupliquez-les et exportez-les en PDF.</p></div>
         @if(auth()->user()->canSubmenuAction('proforma.create', 'creer'))
             <a href="{{ route('devis.create') }}" class="btn btn-primary">＋ Nouvelle facture proforma</a>

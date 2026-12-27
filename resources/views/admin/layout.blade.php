@@ -42,6 +42,9 @@
             <a href="{{ route('admin.permissions.index') }}" class="nav-link {{ request()->routeIs('admin.permissions.*') ? 'active' : '' }}">
                 <span class="nav-icon">⛨</span><span>Autorisations / Droits</span>
             </a>
+            <a href="{{ route('admin.ips.index') }}" class="nav-link {{ request()->routeIs('admin.ips.*') ? 'active' : '' }}">
+                <span class="nav-icon">🛡</span><span>Sécurité IPS</span>
+            </a>
             <a href="{{ route('dashboard') }}" class="nav-link">
                 <span class="nav-icon">↗</span><span>Voir le site</span>
             </a>

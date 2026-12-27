@@ -100,7 +100,12 @@
                             @csrf
                             <div style="font-size:12px;font-weight:750;color:#278151;margin-bottom:12px">Ajouter {{ number_format($devis->total, 0, ',', ' ') }} FCFA en entrée de caisse ?</div>
                             <div class="form-grid" style="margin-bottom:12px">
-                                <div class="field"><label for="caisse_id">Caisse</label><select class="input" name="caisse_id" id="caisse_id" required>@foreach($caisses as $caisse)<option value="{{ $caisse->id }}">{{ $caisse->name }}</option>@endforeach</select></div>
+                                @if($caisses->count() === 1)
+                                    <input type="hidden" name="caisse_id" value="{{ $caisses->first()->id }}">
+                                    <div class="field"><label>Caisse</label><input class="input" type="text" value="{{ $caisses->first()->name }}" readonly style="background:#f8fafc;color:#0A2A5E;font-weight:700"></div>
+                                @else
+                                    <div class="field"><label for="caisse_id">Caisse</label><select class="input" name="caisse_id" id="caisse_id" required>@foreach($caisses as $caisse)<option value="{{ $caisse->id }}">{{ $caisse->name }}</option>@endforeach</select></div>
+                                @endif
                                 <div class="field"><label for="mode">Mode de paiement</label><select class="input" name="mode" id="mode" required><option value="especes">Espèces</option><option value="orange_money">Orange Money</option><option value="wave">Wave</option><option value="banque">Banque</option><option value="autre">Autre</option></select></div>
                                 <div class="field wide"><label for="collect_date">Date d’encaissement</label><input class="input" type="date" id="collect_date" name="transaction_date" value="{{ old('transaction_date', now()->toDateString()) }}" required>@include('components.date-backdate-tools', ['targetId' => 'collect_date'])</div>
                             </div>

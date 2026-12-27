@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSessionVersion;
 use App\Http\Middleware\EnsureStockPermission;
 use App\Http\Middleware\EnsureSubmenuPermission;
+use App\Http\Middleware\IpsProtection;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(IpsProtection::class);
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);

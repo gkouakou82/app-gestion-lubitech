@@ -205,7 +205,7 @@ class FinancialWorkflowTest extends TestCase
             ->assertSee('Désactiver')
             ->assertSee('1 500');
 
-        $this->assertLessThanOrEqual(10, $queryCount);
+        $this->assertLessThanOrEqual(11, $queryCount);
 
         $first = $caisses->first();
         $this->put(route('caisses.update', $first), [

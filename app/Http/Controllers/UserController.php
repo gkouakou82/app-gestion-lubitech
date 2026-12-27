@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Stock\StockMovement;
+use App\Models\Stock\StockUserPermission;
 use App\Models\User;
+use App\Support\ModulePermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +22,7 @@ class UserController extends Controller
             'users' => User::withCount(['createdQuotes', 'createdCashTransactions', 'createdApprovisionnements'])
                 ->orderBy('name')->get(),
             'roles' => User::ROLE_LABELS,
+            'modules' => ModulePermissions::modules(),
         ]);
     }
 
@@ -29,19 +32,143 @@ class UserController extends Controller
             'email' => User::normalizeLoginEmail($request->input('email')),
         ]);
 
+        $hasModuleCheckboxes = $request->boolean('use_module_checkboxes') || $request->has('modules') || $request->has('submenus');
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(array_keys(User::ROLE_LABELS))],
+            'role' => [$hasModuleCheckboxes ? 'nullable' : 'required', Rule::in(array_keys(User::ROLE_LABELS))],
             'password' => ['required', 'string', 'min:5', 'confirmed'],
+            'is_admin_access' => ['nullable', 'boolean'],
+            'modules' => ['nullable', 'array'],
+            'modules.*' => ['string', Rule::in(array_keys(ModulePermissions::modules()))],
+            'submenus' => ['nullable', 'array'],
+            'submenus.*' => ['string', Rule::in(ModulePermissions::allKeys())],
+            'allow_delete' => ['nullable', 'boolean'],
+            'allow_validate' => ['nullable', 'boolean'],
+            'must_change_password' => ['nullable', 'boolean'],
         ]);
 
-        User::create([
-            ...$data,
-            'is_admin' => $data['role'] === 'admin',
+        $isAdmin = $request->boolean('is_admin_access') || (($data['role'] ?? null) === 'admin');
+        $selectedModules = collect($data['modules'] ?? [])->unique()->values()->all();
+        $selectedSubmenus = collect($data['submenus'] ?? [])->unique()->values()->all();
+
+        if ($hasModuleCheckboxes && ! $isAdmin && $selectedModules === [] && $selectedSubmenus === []) {
+            return back()
+                ->withInput()
+                ->withErrors(['modules' => 'Veuillez cocher au moins un module (Proforma, Caisse, Stock ou Visites) ou Administrateur.']);
+        }
+
+        // Détermine le rôle cohérent à partir des cases cochées
+        $role = $data['role'] ?? 'devis';
+        if ($hasModuleCheckboxes) {
+            if ($isAdmin) {
+                $role = 'admin';
+            } else {
+                $effectiveModules = $this->resolveSelectedModules($selectedModules, $selectedSubmenus);
+                if ($effectiveModules === ['proforma']) {
+                    $role = 'devis';
+                } elseif ($effectiveModules === ['approcaisse']) {
+                    $role = 'caisse';
+                } elseif ($effectiveModules === ['stock']) {
+                    $role = 'stock';
+                } elseif ($effectiveModules === ['visites']) {
+                    $role = 'vendeur';
+                } else {
+                    $role = 'devis_caisse';
+                }
+            }
+        }
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'role' => $role,
+            'password' => $data['password'],
+            'is_admin' => $isAdmin,
+            'must_change_password' => $request->boolean('must_change_password'),
         ]);
 
-        return redirect()->route('users.index')->with('success', 'Utilisateur créé.');
+        if ($hasModuleCheckboxes && ! $isAdmin) {
+            $allowDelete = $request->boolean('allow_delete');
+            $allowValidate = $request->boolean('allow_validate');
+            $matrix = [];
+
+            foreach (ModulePermissions::modules() as $moduleKey => $moduleConfig) {
+                $moduleChecked = in_array($moduleKey, $selectedModules, true);
+                foreach (array_keys($moduleConfig['submenus']) as $subKey) {
+                    $allowed = $selectedSubmenus !== []
+                        ? in_array($subKey, $selectedSubmenus, true)
+                        : $moduleChecked;
+
+                    $matrix[$subKey] = [
+                        'voir' => $allowed,
+                        'creer' => $allowed,
+                        'modifier' => $allowed,
+                        'supprimer' => $allowed && $allowDelete,
+                        'valider' => $allowed && $allowValidate,
+                    ];
+                }
+            }
+
+            ModulePermissions::syncForUser($user, $matrix);
+
+            $hasStock = collect(ModulePermissions::keysForModule('stock'))
+                ->contains(fn (string $k) => ($matrix[$k]['voir'] ?? false) === true);
+
+            StockUserPermission::updateOrCreate(
+                ['user_id' => $user->id],
+                $hasStock
+                    ? [
+                        'profile' => 'gestionnaire',
+                        'can_view' => true,
+                        'can_create' => true,
+                        'can_edit' => true,
+                        'can_validate' => $allowValidate,
+                        'can_print' => true,
+                        'can_export' => true,
+                        'can_view_financials' => $allowValidate,
+                        'can_manage_settings' => false,
+                    ]
+                    : [
+                        'profile' => 'utilisateur',
+                        'can_view' => false,
+                        'can_create' => false,
+                        'can_edit' => false,
+                        'can_validate' => false,
+                        'can_print' => false,
+                        'can_export' => false,
+                        'can_view_financials' => false,
+                        'can_manage_settings' => false,
+                    ]
+            );
+        }
+
+        return redirect()->route('users.index')->with('success', "Utilisateur {$user->name} créé avec ses habilitations.");
+    }
+
+    /**
+     * @param  array<int, string>  $selectedModules
+     * @param  array<int, string>  $selectedSubmenus
+     * @return array<int, string>
+     */
+    private function resolveSelectedModules(array $selectedModules, array $selectedSubmenus): array
+    {
+        if ($selectedSubmenus === []) {
+            return $selectedModules;
+        }
+
+        $found = [];
+        foreach (ModulePermissions::modules() as $moduleKey => $moduleConfig) {
+            foreach (array_keys($moduleConfig['submenus']) as $subKey) {
+                if (in_array($subKey, $selectedSubmenus, true)) {
+                    $found[$moduleKey] = true;
+                    break;
+                }
+            }
+        }
+
+        return array_keys($found);
     }
 
     public function update(Request $request, User $user): RedirectResponse

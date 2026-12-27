@@ -11,7 +11,7 @@
 <div class="app-shell">
     <aside class="sidebar" id="main-sidebar">
         <div class="sidebar-header-row">
-            <a href="{{ route('dashboard') }}" class="brand">@if($companyLogoUrl)<img src="{{ $companyLogoUrl }}" alt="Logo {{ $siteSettings->app_name }}" class="brand-logo-img">@else<span class="brand-mark">{{ mb_substr($siteSettings->app_name, 0, 1) }}</span>@endif<span class="nav-label">{{ $siteSettings->app_name }}</span></a>
+            <a href="{{ route('dashboard') }}" class="brand" title="{{ $siteSettings->app_name }}" aria-label="{{ $siteSettings->app_name }}">@if($companyLogoUrl)<img src="{{ $companyLogoUrl }}" alt="Logo {{ $siteSettings->app_name }}" class="brand-logo-img">@else<span class="brand-mark">{{ mb_substr($siteSettings->app_name, 0, 1) }}</span>@endif</a>
             <button type="button" class="mobile-nav-toggle" aria-label="Ouvrir le menu" aria-expanded="false" onclick="const s = document.getElementById('main-sidebar'); const open = s.classList.toggle('is-open'); this.setAttribute('aria-expanded', open ? 'true' : 'false'); this.textContent = open ? '✕' : '☰';">☰</button>
         </div>
         <div class="nav-caption">Espace de travail</div>
@@ -84,11 +84,12 @@
                                 <span class="nav-icon">◉</span><span class="nav-label">{{ $approcaisseMod?->label ?? 'Gestion Approcaisse' }}</span>
                             </a>
                             <div class="nav-dropdown-menu" role="menu">
-                                @if($user->canAccessSubmenu('approcaisse.dashboard'))<a href="{{ route('caisses.index') }}" class="nav-dropdown-item {{ request()->routeIs('caisses.index') && ! request()->query('type') ? 'active' : '' }}" role="menuitem">Tableau de bord Caisse</a>@endif
+                                @if($user->canAccessSubmenu('approcaisse.dashboard'))<a href="{{ route('caisses.index') }}" class="nav-dropdown-item {{ request()->routeIs('caisses.index') && ! request()->query('type') && request()->query('view') !== 'solde' ? 'active' : '' }}" role="menuitem">Tableau de bord Caisse</a>@endif
                                 @if($user->canAccessSubmenu('approcaisse.supply'))<a href="{{ route('approvisionnements.index') }}" class="nav-dropdown-item {{ request()->routeIs('approvisionnements.*') ? 'active' : '' }}" role="menuitem">Approvisionnement Caisse</a>@endif
                                 @if($user->canAccessSubmenu('approcaisse.exits'))<a href="{{ route('caisses.index', ['type' => 'sortie']) }}#operation-form" class="nav-dropdown-item {{ request()->routeIs('caisses.index') && request()->query('type') === 'sortie' ? 'active' : '' }}" role="menuitem">Sorties de caisse</a>@endif
-                                @if($user->canAccessSubmenu('approcaisse.journal'))<a href="{{ route('rapports.index') }}" class="nav-dropdown-item {{ request()->routeIs('rapports.*') ? 'active' : '' }}" role="menuitem">Historique / Journal de caisse</a>@endif
-                                @if($user->canAccessSubmenu('approcaisse.balance'))<a href="{{ route('caisses.index') }}#soldes-caisses" class="nav-dropdown-item" role="menuitem">Solde de caisse</a>@endif
+                                @if($user->canAccessSubmenu('approcaisse.journal'))<a href="{{ route('rapports.history') }}" class="nav-dropdown-item {{ request()->routeIs('rapports.history') ? 'active' : '' }}" role="menuitem">Historique de caisse</a>@endif
+                                @if($user->canAccessSubmenu('approcaisse.journal'))<a href="{{ route('rapports.index') }}" class="nav-dropdown-item {{ request()->routeIs('rapports.index', 'rapports.pdf') ? 'active' : '' }}" role="menuitem">Journal de caisse</a>@endif
+                                @if($user->canAccessSubmenu('approcaisse.balance'))<a href="{{ route('caisses.index', ['view' => 'solde']) }}#soldes-caisses" class="nav-dropdown-item {{ request()->routeIs('caisses.index') && request()->query('view') === 'solde' ? 'active' : '' }}" role="menuitem">Solde de caisse</a>@endif
                                 @if($user->canManageUsers())
                                     <div style="border-top:1px solid #edf0f5;margin:4px 0"></div>
                                     <a href="{{ route('module-permissions.index', 'approcaisse') }}" class="nav-dropdown-item {{ request()->routeIs('module-permissions.*') && request()->route('module') === 'approcaisse' ? 'active' : '' }}" role="menuitem">Droits d’accès Approcaisse</a>

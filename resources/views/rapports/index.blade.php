@@ -1,12 +1,23 @@
 @extends('approcaisse.layout')
-@section('title', 'Journal & Rapports de caisse')
+@section('title', 'Journal de caisse')
 @section('approcaisse_content')
-    <div class="stock-header"><div><h1>Historique / Journal de caisse</h1><p>Consultez toutes les entrées (Approcaisse) avec leur source et toutes les sorties par période.</p></div><a href="{{ route('rapports.pdf', request()->query()) }}" class="btn btn-primary">↓ Exporter le rapport PDF</a></div>
+    <div class="stock-header">
+        <div>
+            <h1>Journal de caisse</h1>
+            <p>Suivi comptable des entrées, sorties, solde progressif sur la période et export PDF officiel.</p>
+        </div>
+        <div class="row-actions">
+            <a href="{{ route('rapports.history', request()->query()) }}" class="btn btn-secondary">Historique détaillé</a>
+            <a href="{{ route('rapports.pdf', request()->query()) }}" class="btn btn-primary">↓ Exporter le journal PDF</a>
+        </div>
+    </div>
     <form method="GET" action="{{ route('rapports.index') }}" class="panel" style="margin-bottom:18px">
         <div class="panel-body" style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
             <div class="field"><label for="from">Du</label><input class="input" id="from" type="date" name="from" value="{{ $filters['from'] }}"></div>
             <div class="field"><label for="to">Au</label><input class="input" id="to" type="date" name="to" value="{{ $filters['to'] }}"></div>
-            <div class="field"><label for="caisse_id">Caisse</label><select class="input" id="caisse_id" name="caisse_id"><option value="">Toutes les caisses</option>@foreach($caisses as $caisse)<option value="{{ $caisse->id }}" @selected($filters['caisse_id'] == $caisse->id)>{{ $caisse->name }}</option>@endforeach</select></div>
+            @if($caisses->count() > 1)
+                <div class="field"><label for="caisse_id">Caisse</label><select class="input" id="caisse_id" name="caisse_id"><option value="">Toutes les caisses</option>@foreach($caisses as $caisse)<option value="{{ $caisse->id }}" @selected($filters['caisse_id'] == $caisse->id)>{{ $caisse->name }}</option>@endforeach</select></div>
+            @endif
             <button class="btn btn-secondary">Filtrer</button>
         </div>
     </form>
@@ -34,19 +45,21 @@
         </div>
     </div>
     <div class="panel" style="margin-bottom:18px">
-        <div class="panel-head"><div class="panel-title">Journal de caisse (Entrées & Sorties)</div><span class="badge badge-gray">{{ $journal->count() }} opération(s)</span></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Type</th><th>Source</th><th>Caisse</th><th>Motif / Client</th><th>Reçu / Saisi par</th><th>Montant</th></tr></thead><tbody>
+        <div class="panel-head"><div class="panel-title">Journal de caisse (Entrées, Sorties &amp; Solde progressif)</div><span class="badge badge-gray">{{ $journal->count() }} écriture(s)</span></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Source</th><th>Caisse</th><th>Libellé / Motif</th><th>Remis à / Reçu par</th><th>Saisi par</th><th style="text-align:right">Entrée (+)</th><th style="text-align:right">Sortie (−)</th><th style="text-align:right">Solde cumulé</th></tr></thead><tbody>
             @forelse($journal as $row)
                 <tr>
                     <td>{{ $row['date']->format('d/m/Y') }}</td>
-                    <td><span class="badge {{ $row['direction'] === 'entree' ? 'badge-green' : 'badge-red' }}">{{ $row['direction'] === 'entree' ? 'Entrée' : 'Sortie' }}</span></td>
                     <td><span class="table-primary">{{ $row['source'] }}</span></td>
                     <td>{{ $row['caisse'] }}</td>
                     <td>{{ $row['detail'] }}</td>
+                    <td class="table-primary">{{ $row['recipient'] }}</td>
                     <td>{{ $row['user'] }}</td>
-                    <td class="table-primary" style="color:{{ $row['direction'] === 'entree' ? '#278151' : '#bb4b45' }}">{{ $row['direction'] === 'entree' ? '+' : '−' }}{{ number_format($row['amount'], 0, ',', ' ') }} FCFA</td>
+                    <td class="table-primary" style="text-align:right;color:#278151">{{ $row['direction'] === 'entree' ? number_format($row['amount'], 0, ',', ' ').' FCFA' : '—' }}</td>
+                    <td class="table-primary" style="text-align:right;color:#bb4b45">{{ $row['direction'] === 'sortie' ? number_format($row['amount'], 0, ',', ' ').' FCFA' : '—' }}</td>
+                    <td class="table-primary" style="text-align:right;color:{{ $row['running_balance'] >= 0 ? '#0A2A5E' : '#bb4b45' }}">{{ number_format($row['running_balance'], 0, ',', ' ') }} FCFA</td>
                 </tr>
-            @empty<tr><td colspan="7" class="empty-state">Aucune entrée ou sortie pour cette période.</td></tr>@endforelse
+            @empty<tr><td colspan="9" class="empty-state">Aucune écriture pour cette période.</td></tr>@endforelse
         </tbody></table></div>
     </div>
     <div class="panel">

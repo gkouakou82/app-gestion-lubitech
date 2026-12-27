@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\IpsSecurityService;
 use App\Support\AccountSwitcher;
 use App\Support\CompanyLogo;
 use Illuminate\Http\RedirectResponse;
@@ -51,9 +52,21 @@ class AuthController extends Controller
         ]);
 
         $throttleKey = Str::transliterate(Str::lower($credentials['email']).'|'.$request->ip());
+        $ipThrottleKey = 'ips:login:ip:'.$request->ip();
+        $ips = app(IpsSecurityService::class);
+
+        if (RateLimiter::tooManyAttempts($ipThrottleKey, 15)) {
+            $seconds = RateLimiter::availableIn($ipThrottleKey);
+            $ips->recordEvent($request, 'login_throttled', 'high', "Limite globale IP dépassée ({$credentials['email']})", blocked: true, addStrike: true);
+
+            throw ValidationException::withMessages([
+                'email' => "Trop de tentatives depuis votre adresse IP. Réessayez dans {$seconds} secondes.",
+            ]);
+        }
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            $ips->recordEvent($request, 'login_throttled', 'medium', "Compte temporairement limité ({$credentials['email']})", blocked: true);
 
             throw ValidationException::withMessages([
                 'email' => "Trop de tentatives de connexion. Réessayez dans {$seconds} secondes.",
@@ -64,6 +77,8 @@ class AuthController extends Controller
 
         if (! $target || ! Hash::check($credentials['password'], $target->password)) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($ipThrottleKey, 900);
+            $ips->recordEvent($request, 'login_failed', 'low', "Identifiants invalides pour {$credentials['email']}");
 
             throw ValidationException::withMessages([
                 'email' => 'Ces identifiants ne correspondent pas à un compte.',
@@ -149,9 +164,21 @@ class AuthController extends Controller
         ]);
 
         $throttleKey = Str::transliterate(Str::lower($credentials['email']).'|'.$request->ip());
+        $ipThrottleKey = 'ips:login:ip:'.$request->ip();
+        $ips = app(IpsSecurityService::class);
+
+        if (RateLimiter::tooManyAttempts($ipThrottleKey, 15)) {
+            $seconds = RateLimiter::availableIn($ipThrottleKey);
+            $ips->recordEvent($request, 'login_throttled', 'high', "Limite globale IP dépassée ({$credentials['email']})", blocked: true, addStrike: true);
+
+            throw ValidationException::withMessages([
+                'email' => "Trop de tentatives depuis votre adresse IP. Réessayez dans {$seconds} secondes.",
+            ]);
+        }
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            $ips->recordEvent($request, 'login_throttled', 'medium', "Compte temporairement limité ({$credentials['email']})", blocked: true);
 
             throw ValidationException::withMessages([
                 'email' => "Trop de tentatives de connexion. Réessayez dans {$seconds} secondes.",
@@ -162,6 +189,8 @@ class AuthController extends Controller
 
         if (! $target || ! Hash::check($credentials['password'], $target->password)) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($ipThrottleKey, 900);
+            $ips->recordEvent($request, 'login_failed', 'low', "Identifiants invalides pour {$credentials['email']}");
 
             throw ValidationException::withMessages([
                 'email' => 'Ces identifiants ne correspondent pas à un compte.',

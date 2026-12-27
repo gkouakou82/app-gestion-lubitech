@@ -14,13 +14,16 @@
             @csrf
             <div class="panel-head"><div class="panel-title">Nouvelle entrée / Approvisionnement Caisse</div></div>
             <div class="panel-body" style="display:grid;gap:13px">
+                @php($singleCaisse = $caisses->count() === 1 ? $caisses->first() : null)
                 <div class="field">
                     <label for="source_type">Source *</label>
                     <select class="input" name="source_type" id="source_type" required>
                         <option value="approvisionnement" @selected(old('source_type', 'approvisionnement') === 'approvisionnement')>Approvisionnement (Banque / Fonds propre)</option>
                         <option value="paiement_client" @selected(old('source_type') === 'paiement_client')>Paiement Client (Proforma)</option>
                         <option value="autre_entree" @selected(old('source_type') === 'autre_entree')>Autre Entrée</option>
-                        <option value="transfert" @selected(old('source_type') === 'transfert')>Transfert entre caisses</option>
+                        @if(! $singleCaisse)
+                            <option value="transfert" @selected(old('source_type') === 'transfert')>Transfert entre caisses</option>
+                        @endif
                     </select>
                 </div>
 
@@ -46,15 +49,23 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="field">
-                        <label for="caisse_destination_id">Caisse destination *</label>
-                        <select class="input" name="caisse_destination_id" id="caisse_destination_id" required>
-                            <option value="">Sélectionner</option>
-                            @foreach($caisses as $caisse)
-                                <option value="{{ $caisse->id }}" @selected(old('caisse_destination_id', $caisses->count() === 1 ? $caisses->first()->id : null) == $caisse->id)>{{ $caisse->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    @if($singleCaisse)
+                        <input type="hidden" name="caisse_destination_id" id="caisse_destination_id" value="{{ $singleCaisse->id }}">
+                        <div class="field">
+                            <label>Caisse unique</label>
+                            <input class="input" type="text" value="{{ $singleCaisse->name }}" readonly style="background:#f8fafc;color:#0A2A5E;font-weight:700">
+                        </div>
+                    @else
+                        <div class="field">
+                            <label for="caisse_destination_id">Caisse destination *</label>
+                            <select class="input" name="caisse_destination_id" id="caisse_destination_id" required>
+                                <option value="">Sélectionner</option>
+                                @foreach($caisses as $caisse)
+                                    <option value="{{ $caisse->id }}" @selected(old('caisse_destination_id') == $caisse->id)>{{ $caisse->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <div class="field">
                         <label for="movement_date">Date *</label>
                         <input class="input" type="date" id="movement_date" name="movement_date" value="{{ old('movement_date', now()->toDateString()) }}" required>

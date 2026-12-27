@@ -2,14 +2,16 @@
 @section('title', 'Dashboard')
 @section('eyebrow', 'Vue d’ensemble — Module Devis')
 @section('content')
-    <div class="page-heading">
+    <div class="page-heading" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
         <div>
+            @if($canManageQuotes)
+                <a href="{{ route('devis.create') }}" class="btn btn-primary">＋ Nouvelle facture proforma</a>
+            @endif
+        </div>
+        <div style="text-align:right;margin-left:auto">
             <h1>Bonjour {{ explode(' ', auth()->user()->name)[0] }} 👋</h1>
             <p>Voici la situation de votre activité Devis / Proforma aujourd’hui.</p>
         </div>
-        @if($canManageQuotes)
-            <a href="{{ route('devis.create') }}" class="btn btn-primary">＋ Nouvelle facture proforma</a>
-        @endif
     </div>
 
     <div class="dashboard-stats">

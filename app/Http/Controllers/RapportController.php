@@ -25,6 +25,41 @@ class RapportController extends Controller
         ]);
     }
 
+    public function history(Request $request): View
+    {
+        $filters = $this->filters($request);
+        $direction = in_array($request->query('direction'), ['entree', 'sortie'], true)
+            ? (string) $request->query('direction')
+            : '';
+        $search = trim((string) $request->query('q', ''));
+
+        $report = $this->reportData($filters);
+
+        $filteredJournal = $report['journal']
+            ->when($direction !== '', fn ($items) => $items->where('direction', $direction))
+            ->when($search !== '', function ($items) use ($search) {
+                $needle = mb_strtolower($search);
+
+                return $items->filter(fn (array $row): bool => str_contains(mb_strtolower($row['source']), $needle)
+                    || str_contains(mb_strtolower($row['detail']), $needle)
+                    || str_contains(mb_strtolower($row['recipient']), $needle)
+                    || str_contains(mb_strtolower($row['caisse']), $needle)
+                    || str_contains(mb_strtolower($row['user']), $needle));
+            })
+            ->values();
+
+        return view('rapports.history', [
+            ...$report,
+            'journal' => $filteredJournal,
+            'caisses' => Caisse::orderBy('name')->get(),
+            'filters' => [
+                ...$filters,
+                'direction' => $direction,
+                'q' => $search,
+            ],
+        ]);
+    }
+
     public function pdf(Request $request)
     {
         $filters = $this->filters($request);
@@ -82,6 +117,7 @@ class RapportController extends Controller
             'source' => $t->sourceLabel(),
             'caisse' => $t->caisse->name,
             'detail' => $t->client?->name ?? $t->note ?? '—',
+            'recipient' => filled($t->recipient_name) ? $t->recipient_name : '—',
             'user' => $t->createdBy?->name ?? '—',
             'amount' => (float) $t->amount,
         ])->concat(
@@ -104,6 +140,7 @@ class RapportController extends Controller
                     'source' => $a->sourceLabel(),
                     'caisse' => $a->destination->name,
                     'detail' => $detailParts !== [] ? implode(' — ', $detailParts) : $a->modeLabel(),
+                    'recipient' => filled($a->received_by) ? $a->received_by : '—',
                     'user' => $a->received_by ?: ($a->createdBy?->name ?? '—'),
                     'amount' => (float) $a->amount,
                 ];
@@ -128,6 +165,14 @@ class RapportController extends Controller
                 'entries' => (float) (clone $query)->where('type', 'entree')->sum('amount') + $approEntries,
                 'exits' => (float) (clone $query)->where('type', 'sortie')->sum('amount'),
             ];
+        });
+
+        $runningBalance = 0.0;
+        $journal = $journal->map(function (array $row) use (&$runningBalance): array {
+            $runningBalance += $row['direction'] === 'entree' ? $row['amount'] : -$row['amount'];
+            $row['running_balance'] = $runningBalance;
+
+            return $row;
         });
 
         $totalEntries = (float) $transactions->where('type', 'entree')->sum('amount')

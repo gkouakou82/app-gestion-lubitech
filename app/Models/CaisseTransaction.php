@@ -14,7 +14,7 @@ class CaisseTransaction extends Model
 
     protected $fillable = [
         'caisse_id', 'categorie_caisse_id', 'client_id', 'devis_id',
-        'type', 'amount', 'mode', 'transaction_date', 'note', 'created_by',
+        'type', 'amount', 'mode', 'transaction_date', 'note', 'recipient_name', 'created_by',
     ];
 
     protected function casts(): array

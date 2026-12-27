@@ -1,17 +1,17 @@
 @extends('proforma.layout')
 @section('title', 'Tableau de bord Proforma')
 @section('proforma_content')
-    <div class="stock-header">
+    <div class="stock-header" style="flex-direction:column;align-items:flex-start;gap:12px">
         <div>
             <h1>Tableau de bord Proforma</h1>
             <p>Vue d’ensemble des factures proforma, montants HT, statuts et accès rapide aux clients et articles.</p>
         </div>
         <div class="row-actions">
-            @if(auth()->user()->canSubmenuAction('proforma.clients', 'creer'))
-                <a href="{{ route('clients.create') }}" class="btn btn-secondary">+ Nouveau Client</a>
-            @endif
             @if(auth()->user()->canSubmenuAction('proforma.create', 'creer'))
                 <a href="{{ route('devis.create') }}" class="btn btn-primary">+ Nouvelle Proforma</a>
+            @endif
+            @if(auth()->user()->canSubmenuAction('proforma.clients', 'creer'))
+                <a href="{{ route('clients.create') }}" class="btn btn-secondary">+ Nouveau Client</a>
             @endif
         </div>
     </div>

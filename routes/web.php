@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminIpsController;
 use App\Http\Controllers\ApprovisionnementController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BonCommandeController;
@@ -62,6 +63,10 @@ Route::middleware(['auth', 'session.version', 'is_admin'])->prefix('admin')->nam
     Route::post('/utilisateurs/autorisations', [AdminController::class, 'savePermissions'])->name('permissions.save');
     Route::patch('/utilisateurs/{user}/statut', [AdminController::class, 'toggleUserStatus'])->name('users.toggle');
     Route::post('/utilisateurs/{user}/mot-de-passe', [AdminController::class, 'updateUserPassword'])->name('users.password');
+    Route::get('/securite-ips', [AdminIpsController::class, 'index'])->name('ips.index');
+    Route::post('/securite-ips/bloquer', [AdminIpsController::class, 'block'])->name('ips.block');
+    Route::delete('/securite-ips/{blockedIp}/debloquer', [AdminIpsController::class, 'unblock'])->name('ips.unblock');
+    Route::post('/securite-ips/purger', [AdminIpsController::class, 'purge'])->name('ips.purge');
 });
 
 Route::middleware(['auth', 'session.version'])->group(function () {
@@ -242,6 +247,7 @@ Route::middleware(['auth', 'session.version'])->group(function () {
         ->middleware('submenu:approcaisse.supply:creer')->name('approvisionnements.store');
 
     Route::middleware('submenu:approcaisse.journal')->group(function () {
+        Route::get('/caisse-historique', [RapportController::class, 'history'])->name('rapports.history');
         Route::get('/rapports', [RapportController::class, 'index'])->name('rapports.index');
         Route::get('/rapports/pdf', [RapportController::class, 'pdf'])
             ->middleware('throttle:30,1')->name('rapports.pdf');
