@@ -3,6 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0A2A5E">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/icons/icon-192.png') }}">
     <title>Connexion — {{ $siteSettings->app_name }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -163,8 +166,90 @@
                         @endif
                     </div>
                 </form>
+
+                {{-- Encart d'installation / raccourci affiché UNIQUEMENT sur PC Windows depuis un navigateur --}}
+                <div id="windows-install-box" style="display:none;margin-top:14px;padding:14px 16px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;box-shadow:0 6px 18px rgba(10,42,94,.06)">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                        <strong style="font-size:12.5px;color:#0A2A5E;display:inline-flex;align-items:center;gap:6px">
+                            <span>🖥</span>
+                            <span>Application Windows &amp; Raccourci Bureau</span>
+                        </strong>
+                        <button type="button" id="win-install-dismiss" aria-label="Fermer" style="border:0;background:transparent;color:#64748b;font-size:15px;font-weight:800;cursor:pointer;line-height:1">×</button>
+                    </div>
+                    <p style="margin:0 0 10px;font-size:11.5px;line-height:1.5;color:#334155">
+                        Installez {{ $siteSettings->app_name }} sur ce PC Windows ou téléchargez le raccourci direct vers votre Bureau.
+                    </p>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                        <button type="button" id="win-pwa-install-btn" class="btn btn-primary btn-small" style="display:none;flex:1;min-width:170px">
+                            ⬇ Installer l’application
+                        </button>
+                        <a href="{{ route('windows.shortcut') }}" class="btn btn-secondary btn-small" style="flex:1;min-width:170px;text-align:center">
+                            Raccourci Bureau (.url)
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
+    <script>
+        (function () {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            }
+
+            const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+            const ua = navigator.userAgent || '';
+            const isWindows = /Win/i.test(platform) || /Windows NT/i.test(ua);
+            const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const dismissed = localStorage.getItem('lubitech_win_install_dismissed') === '1';
+
+            const box = document.getElementById('windows-install-box');
+            const installBtn = document.getElementById('win-pwa-install-btn');
+            const dismissBtn = document.getElementById('win-install-dismiss');
+            let deferredPrompt = null;
+
+            if (isWindows && !isMobile && !isStandalone && !dismissed && box) {
+                box.style.display = 'block';
+            }
+
+            window.addEventListener('beforeinstallprompt', function (event) {
+                if (!isWindows || isMobile || isStandalone) {
+                    return;
+                }
+                event.preventDefault();
+                deferredPrompt = event;
+                if (box && !dismissed) {
+                    box.style.display = 'block';
+                }
+                if (installBtn) {
+                    installBtn.style.display = 'inline-flex';
+                }
+            });
+
+            if (installBtn) {
+                installBtn.addEventListener('click', async function () {
+                    if (!deferredPrompt) return;
+                    deferredPrompt.prompt();
+                    const choice = await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    if (choice && choice.outcome === 'accepted' && box) {
+                        box.style.display = 'none';
+                    }
+                });
+            }
+
+            window.addEventListener('appinstalled', function () {
+                if (box) box.style.display = 'none';
+            });
+
+            if (dismissBtn && box) {
+                dismissBtn.addEventListener('click', function () {
+                    box.style.display = 'none';
+                    localStorage.setItem('lubitech_win_install_dismissed', '1');
+                });
+            }
+        })();
+    </script>
 </body>
 </html>

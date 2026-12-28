@@ -36,6 +36,7 @@ use App\Http\Controllers\Stock\StockSettingController;
 use App\Http\Controllers\Stock\StockStateController;
 use App\Http\Controllers\Stock\StockSupplierController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WindowsShortcutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'home']);
@@ -43,6 +44,7 @@ Route::get('/logo-entreprise', [CompanyLogoController::class, 'show'])->name('co
 
 Route::get('/connexion', [AuthController::class, 'loginForm'])->name('login');
 Route::post('/connexion', [AuthController::class, 'login'])->name('login.store');
+Route::get('/raccourci-windows', [WindowsShortcutController::class, 'download'])->name('windows.shortcut');
 
 Route::middleware('guest')->group(function () {
     Route::get('/configuration-initiale', [AuthController::class, 'setupForm'])->name('setup');
