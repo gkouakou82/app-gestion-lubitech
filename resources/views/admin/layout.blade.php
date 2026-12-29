@@ -45,6 +45,9 @@
             <a href="{{ route('admin.ips.index') }}" class="nav-link {{ request()->routeIs('admin.ips.*') ? 'active' : '' }}">
                 <span class="nav-icon">🛡</span><span>Sécurité IPS</span>
             </a>
+            <a href="{{ route('admin.imports.index') }}" class="nav-link {{ request()->routeIs('admin.imports.*') ? 'active' : '' }}">
+                <span class="nav-icon">📥</span><span>Import Clients / Fournisseurs</span>
+            </a>
             <a href="{{ route('dashboard') }}" class="nav-link">
                 <span class="nav-icon">↗</span><span>Voir le site</span>
             </a>

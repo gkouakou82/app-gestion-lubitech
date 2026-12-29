@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminImportController;
 use App\Http\Controllers\AdminIpsController;
 use App\Http\Controllers\ApprovisionnementController;
 use App\Http\Controllers\AuthController;
@@ -69,6 +70,12 @@ Route::middleware(['auth', 'session.version', 'is_admin'])->prefix('admin')->nam
     Route::post('/securite-ips/bloquer', [AdminIpsController::class, 'block'])->name('ips.block');
     Route::delete('/securite-ips/{blockedIp}/debloquer', [AdminIpsController::class, 'unblock'])->name('ips.unblock');
     Route::post('/securite-ips/purger', [AdminIpsController::class, 'purge'])->name('ips.purge');
+    Route::get('/imports', [AdminImportController::class, 'index'])->name('imports.index');
+    Route::post('/imports/previsualiser', [AdminImportController::class, 'preview'])
+        ->middleware('throttle:10,1')->name('imports.preview');
+    Route::post('/imports/confirmer', [AdminImportController::class, 'confirm'])
+        ->middleware('throttle:10,1')->name('imports.confirm');
+    Route::get('/imports/modele/{target}', [AdminImportController::class, 'template'])->name('imports.template');
 });
 
 Route::middleware(['auth', 'session.version'])->group(function () {
