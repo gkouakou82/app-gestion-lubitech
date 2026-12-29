@@ -194,8 +194,41 @@ class UserController extends Controller
             'is_admin' => $data['role'] === 'admin',
         ]);
 
-        if ($roleChanged && ! $user->is($request->user())) {
-            $this->invalidateSessions($user);
+        if ($roleChanged) {
+            $freshUser = $user->fresh();
+            ModulePermissions::syncForUser($freshUser, ModulePermissions::defaultMatrixForUser($freshUser));
+
+            $hasStock = in_array($freshUser->role, ['admin', 'stock', 'devis_caisse'], true);
+            StockUserPermission::updateOrCreate(
+                ['user_id' => $freshUser->id],
+                $hasStock
+                    ? [
+                        'profile' => $freshUser->role === 'admin' ? 'admin' : 'gestionnaire',
+                        'can_view' => true,
+                        'can_create' => true,
+                        'can_edit' => true,
+                        'can_validate' => $freshUser->role === 'admin',
+                        'can_print' => true,
+                        'can_export' => true,
+                        'can_view_financials' => $freshUser->role === 'admin',
+                        'can_manage_settings' => $freshUser->role === 'admin',
+                    ]
+                    : [
+                        'profile' => 'utilisateur',
+                        'can_view' => false,
+                        'can_create' => false,
+                        'can_edit' => false,
+                        'can_validate' => false,
+                        'can_print' => false,
+                        'can_export' => false,
+                        'can_view_financials' => false,
+                        'can_manage_settings' => false,
+                    ]
+            );
+
+            if (! $user->is($request->user())) {
+                $this->invalidateSessions($user);
+            }
         }
 
         return redirect()->route('users.index')->with('success', 'Utilisateur mis à jour.');
