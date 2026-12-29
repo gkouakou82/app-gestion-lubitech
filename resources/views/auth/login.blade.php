@@ -193,6 +193,17 @@
     </div>
     <script>
         (function () {
+            const emailInput = document.getElementById('email');
+            if (emailInput && emailInput.nextElementSibling) {
+                const syncSuffix = () => {
+                    emailInput.nextElementSibling.style.display = emailInput.value.includes('@') ? 'none' : 'inline-flex';
+                };
+                syncSuffix();
+                emailInput.addEventListener('change', syncSuffix);
+                setTimeout(syncSuffix, 300);
+                setTimeout(syncSuffix, 1000);
+            }
+
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('/sw.js').catch(function () {});
             }
