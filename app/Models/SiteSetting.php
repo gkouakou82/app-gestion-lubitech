@@ -29,14 +29,14 @@ class SiteSetting extends Model
     public static function defaults(): array
     {
         return [
-            'app_name' => (string) config('app.name', 'IMPRODEV'),
+            'app_name' => (string) config('app.name', 'LUBITECHSARL'),
             'company_tagline' => 'Votre Avantage, Notre Savoir-Faire',
             'company_email' => 'sales@lubitech-ci.com',
-            'company_fixe' => '27xxxxxxxx',
-            'company_phone' => '0707326624',
+            'company_fixe' => '2722422859',
+            'company_phone' => '+2250707326624',
             'company_address' => 'PLATEAU DOKUI CITE FOREST',
             'default_tax_rate' => 18.00,
-            'login_title' => 'Bon retour parmi nous',
+            'login_title' => 'BIENVENUE SUR LE PORTAIL DE GESTION INTEGREE DE LUBITECH',
             'login_subtitle' => 'Connectez-vous pour accéder à votre espace de gestion.',
         ];
     }

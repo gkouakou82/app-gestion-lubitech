@@ -35,35 +35,42 @@ class CompanyLogo
     {
         $path = self::path();
 
-        if ($path === null) {
-            return null;
+        if ($path !== null) {
+            return route('company.logo', ['v' => Storage::disk('public')->lastModified($path)]);
         }
 
-        return route('company.logo', ['v' => Storage::disk('public')->lastModified($path)]);
+        if (! app()->runningUnitTests() && is_file(public_path('images/lubitech-logo.jpg'))) {
+            return asset('images/lubitech-logo.jpg').'?v='.filemtime(public_path('images/lubitech-logo.jpg'));
+        }
+
+        return null;
     }
 
     public static function dataUri(): ?string
     {
         $path = self::path();
 
-        if ($path === null) {
-            return null;
+        if ($path !== null) {
+            $disk = Storage::disk('public');
+            $contents = $disk->get($path);
+
+            if ($contents !== null) {
+                $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                    'jpg', 'jpeg' => 'image/jpeg',
+                    'webp' => 'image/webp',
+                    default => 'image/png',
+                };
+
+                return 'data:'.$mime.';base64,'.base64_encode($contents);
+            }
         }
 
-        $disk = Storage::disk('public');
-        $contents = $disk->get($path);
-
-        if ($contents === null) {
-            return null;
+        $bundled = public_path('images/lubitech-logo.jpg');
+        if (! app()->runningUnitTests() && is_file($bundled)) {
+            return 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($bundled));
         }
 
-        $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
-            'jpg', 'jpeg' => 'image/jpeg',
-            'webp' => 'image/webp',
-            default => 'image/png',
-        };
-
-        return 'data:'.$mime.';base64,'.base64_encode($contents);
+        return null;
     }
 
     public static function store(UploadedFile $file): string
