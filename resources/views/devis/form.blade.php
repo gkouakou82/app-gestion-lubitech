@@ -62,28 +62,8 @@
                         <input class="input" type="text" name="telephone_suivi" id="telephone_suivi" value="{{ old('telephone_suivi', $devis->telephone_suivi) }}" placeholder="01 71 17 97 21">
                     </div>
                     <div class="field">
-                        <label for="fax_suivi">Fax suivi</label>
-                        <input class="input" type="text" name="fax_suivi" id="fax_suivi" value="{{ old('fax_suivi', $devis->fax_suivi) }}" placeholder="Fax (facultatif)">
-                    </div>
-                    <div class="field">
                         <label for="email_suivi">E-mail suivi</label>
                         <input class="input" type="email" name="email_suivi" id="email_suivi" value="{{ old('email_suivi', $devis->email_suivi) }}" placeholder="commercial@lubitech-ci.com">
-                    </div>
-                    <div class="field">
-                        <label for="numero_compte">Notre n° de compte</label>
-                        <input class="input" type="text" name="numero_compte" id="numero_compte" value="{{ old('numero_compte', $devis->numero_compte) }}" placeholder="N° de compte (facultatif)">
-                    </div>
-                    <div class="field">
-                        <label for="ref_ddp">Réf. DDP</label>
-                        <input class="input" type="text" name="ref_ddp" id="ref_ddp" value="{{ old('ref_ddp', $devis->ref_ddp) }}" placeholder="Réf. DDP (facultatif)">
-                    </div>
-                    <div class="field">
-                        <label for="mode_paiement">Mode de paiement</label>
-                        <select class="input" name="mode_paiement" id="mode_paiement">
-                            @foreach(\App\Models\Devis::PAYMENT_MODES as $mode)
-                                <option value="{{ $mode }}" @selected(old('mode_paiement', $devis->mode_paiement ?? 'Virement') === $mode)>{{ $mode }}</option>
-                            @endforeach
-                        </select>
                     </div>
                     <div class="field">
                         <label for="delai_livraison">Délai de livraison</label>
@@ -96,10 +76,6 @@
                     <div class="field">
                         <label for="tax_rate">TVA (%) *</label>
                         <input class="input" type="number" min="0" max="100" step="0.01" name="tax_rate" id="tax_rate" value="{{ old('tax_rate', $devis->tax_rate ?? 18) }}" required>
-                    </div>
-                    <div class="field">
-                        <label for="valid_until">Date d’échéance (facultatif)</label>
-                        <input class="input" type="date" name="valid_until" id="valid_until" value="{{ old('valid_until', optional($devis->valid_until)->format('Y-m-d')) }}">
                     </div>
                 </div>
             </div>

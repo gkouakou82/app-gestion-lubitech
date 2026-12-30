@@ -21,6 +21,7 @@ use App\Http\Controllers\ModulePermissionController;
 use App\Http\Controllers\MouvementStockController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProduitController;
+use App\Http\Controllers\ProformaArchiveController;
 use App\Http\Controllers\ProformaDashboardController;
 use App\Http\Controllers\RapportController;
 use App\Http\Controllers\Stock\StockAlertController;
@@ -121,6 +122,9 @@ Route::middleware(['auth', 'session.version'])->group(function () {
     // Gestion de Proforma (droits granulaires par sous-menu : voir / creer / modifier / supprimer)
     Route::get('/proformas', ProformaDashboardController::class)
         ->middleware('submenu:proforma.dashboard:voir')->name('proforma.dashboard');
+    Route::get('/proformas/archives', [ProformaArchiveController::class, 'index'])
+        ->middleware('submenu:proforma.dashboard:voir,proforma.list:voir,proforma.orders:voir,proforma.deliveries:voir')
+        ->name('proforma.archives');
 
     Route::get('/clients', [ClientController::class, 'index'])
         ->middleware('submenu:proforma.clients:voir')->name('clients.index');

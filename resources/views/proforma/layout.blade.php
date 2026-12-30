@@ -9,6 +9,7 @@
             ['proforma.list', 'devis.index', ['devis.index', 'devis.show', 'devis.edit'], 'Liste des Proformas'],
             ['proforma.orders', 'bons-commande.index', ['bons-commande.*'], 'Bons de commande'],
             ['proforma.deliveries', 'bons-livraison.index', ['bons-livraison.*'], 'Bons de livraison'],
+            ['proforma.list', 'proforma.archives', ['proforma.archives'], 'Archives & Recherche'],
             ['proforma.clients', 'clients.index', ['clients.*'], 'Clients'],
             ['proforma.products', 'products.index', ['products.*'], 'Produits / Articles'],
         ];

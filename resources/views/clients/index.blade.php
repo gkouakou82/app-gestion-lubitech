@@ -10,11 +10,12 @@
     <div class="panel">
         <div class="panel-head"><div class="panel-title">Liste des clients</div><span class="badge badge-gray">{{ $clients->total() }} client(s)</span></div>
         <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Nom / entreprise</th><th>Téléphone</th><th>E-mail</th><th>Devis</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Nom / entreprise</th><th>Situation géographique</th><th>Téléphone</th><th>E-mail</th><th>Devis</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse($clients as $client)
                 <tr>
                     <td><div class="table-primary">{{ $client->name }}</div>@if($client->company)<div class="table-muted">{{ $client->company }}</div>@endif</td>
+                    <td>{{ $client->address ?: '—' }}@if($client->country)<div class="table-muted">{{ $client->country }}</div>@endif</td>
                     <td>{{ $client->phone ?: '—' }}</td><td>{{ $client->email ?: '—' }}</td><td>{{ $client->devis_count }}</td>
                     <td><div class="row-actions">
                         @if(auth()->user()->canSubmenuAction('proforma.clients', 'modifier'))
@@ -25,7 +26,7 @@
                         @endif
                     </div></td>
                 </tr>
-            @empty<tr><td colspan="5" class="empty-state">Aucun client. Ajoutez votre premier client pour préparer un devis.</td></tr>@endforelse
+            @empty<tr><td colspan="6" class="empty-state">Aucun client. Ajoutez votre premier client pour préparer un devis.</td></tr>@endforelse
             </tbody>
         </table></div>
         <div class="pagination">{{ $clients->links() }}</div>

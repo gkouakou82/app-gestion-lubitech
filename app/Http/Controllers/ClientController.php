@@ -53,12 +53,19 @@ class ClientController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+        $data = $request->validate([
+            'name' => ['required_without:company', 'nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
-            'company' => ['nullable', 'string', 'max:255'],
+            'company' => ['required_without:name', 'nullable', 'string', 'max:255'],
             'country' => ['nullable', 'string', 'max:120'],
+            'address' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (blank($data['name'] ?? null) && filled($data['company'] ?? null)) {
+            $data['name'] = trim((string) $data['company']);
+        }
+
+        return $data;
     }
 }

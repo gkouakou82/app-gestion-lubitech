@@ -65,14 +65,6 @@
                     <input id="delai_livraison" name="delai_livraison" class="input" value="{{ old('delai_livraison', $sourceDevis?->delai_livraison ?? 'Disponible sauf vente') }}">
                 </div>
                 <div class="field">
-                    <label for="mode_paiement">Mode de paiement</label>
-                    <select id="mode_paiement" name="mode_paiement" class="input">
-                        @foreach(\App\Models\Devis::PAYMENT_MODES as $mode)
-                            <option value="{{ $mode }}" @selected(old('mode_paiement', $sourceDevis?->mode_paiement ?? 'Virement') === $mode)>{{ $mode }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="field">
                     <label for="tax_rate">TVA (%) *</label>
                     <input id="tax_rate" name="tax_rate" type="number" min="0" max="100" step="0.01" class="input" value="{{ old('tax_rate', $sourceDevis?->tax_rate ?? $defaultTaxRate) }}" required>
                 </div>
