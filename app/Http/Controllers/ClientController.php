@@ -58,6 +58,7 @@ class ClientController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
             'company' => ['required_without:name', 'nullable', 'string', 'max:255'],
+            'referent' => ['nullable', 'string', 'max:150'],
             'country' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:255'],
         ]);

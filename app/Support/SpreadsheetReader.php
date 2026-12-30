@@ -331,12 +331,13 @@ class SpreadsheetReader
             $raw = mb_convert_encoding($raw, 'UTF-8', 'Windows-1252');
         }
 
-        $firstLine = strtok($raw, "\r\n") ?: '';
+        $sampleLines = array_slice(preg_split('/\r\n|\r|\n/', $raw) ?: [], 0, 15);
+        $sample = implode("\n", $sampleLines);
         $delimiter = ',';
         $counts = [
-            ';' => substr_count($firstLine, ';'),
-            "\t" => substr_count($firstLine, "\t"),
-            ',' => substr_count($firstLine, ','),
+            ';' => substr_count($sample, ';'),
+            "\t" => substr_count($sample, "\t"),
+            ',' => substr_count($sample, ','),
         ];
         arsort($counts);
         $best = array_key_first($counts);

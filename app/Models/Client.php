@@ -10,7 +10,7 @@ class Client extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'phone', 'email', 'company', 'country', 'address'];
+    protected $fillable = ['name', 'phone', 'email', 'company', 'referent', 'country', 'address'];
 
     public function devis(): HasMany
     {

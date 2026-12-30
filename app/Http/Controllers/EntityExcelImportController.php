@@ -25,7 +25,7 @@ class EntityExcelImportController extends Controller
             'section' => 'proforma_content',
             'back_route' => 'clients.index',
             'back_label' => '← Retour aux clients',
-            'columns_hint' => 'Entreprise / Nom, Pays, Téléphone, E-mail, Situation géographique (Adresse)',
+            'columns_hint' => 'Entreprise / Raison sociale / Nom, Référent / Contact, Pays, Téléphone, E-mail, Situation géographique / Ville / Adresse',
         ],
         'fournisseurs' => [
             'title' => 'Importer des Fournisseurs (Excel / CSV)',
@@ -139,6 +139,7 @@ class EntityExcelImportController extends Controller
                         if ($updateExisting) {
                             $existing->update(array_filter([
                                 'company' => $row['company'],
+                                'referent' => $row['referent'],
                                 'country' => $row['country'],
                                 'phone' => $row['phone'],
                                 'email' => $row['email'],
@@ -152,6 +153,7 @@ class EntityExcelImportController extends Controller
                         Client::create([
                             'name' => $row['name'],
                             'company' => $row['company'],
+                            'referent' => $row['referent'],
                             'country' => $row['country'],
                             'phone' => $row['phone'],
                             'email' => $row['email'],
@@ -232,8 +234,8 @@ class EntityExcelImportController extends Controller
 
         [$csv, $filename] = match ($target) {
             'clients' => [
-                "\xEF\xBB\xBFEntreprise;Pays;Telephone;Email;Situation geographique\r\n"
-                ."KAJY-TECHNOLOGIE;Côte d'Ivoire;+225 07 00 00 00 00;contact@entreprise.ci;Abidjan Plateau\r\n",
+                "\xEF\xBB\xBFEntreprise;Referent;Pays;Telephone;Email;Situation geographique\r\n"
+                ."KAJY-TECHNOLOGIE;M. Kouakou;Côte d'Ivoire;+225 07 00 00 00 00;contact@entreprise.ci;Abidjan Plateau\r\n",
                 'modele-clients.csv',
             ],
             'fournisseurs' => [
@@ -278,53 +280,91 @@ class EntityExcelImportController extends Controller
     {
         $aliases = match ($target) {
             'clients' => [
-                'name' => ['entreprise', 'societe', 'company', 'raison sociale', 'nom', 'nom complet', 'client', 'clients', 'name'],
-                'company' => ['entreprise', 'societe', 'company', 'raison sociale'],
+                'company' => ['entreprise', 'raison sociale', 'societe', 'company', 'denomination', 'structure', 'etablissement', 'organisation'],
+                'name' => ['client', 'clients', 'nom', 'nom complet', 'nom et prenom', 'entreprise', 'raison sociale', 'societe', 'denomination', 'name'],
+                'referent' => ['referent', 'interlocuteur', 'contact', 'responsable', 'gerant', 'dirigeant', 'personne contact', 'representant'],
                 'country' => ['pays', 'country'],
-                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'cel', 'mobile'],
-                'email' => ['email', 'e-mail', 'adresse email', 'mail', 'courriel'],
-                'address' => ['situation geographique', 'adresse', 'address', 'adresse geographique', 'localisation', 'ville'],
+                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'cel', 'mobile', 'fixe', 'gsm', 'contact tel'],
+                'email' => ['email', 'e mail', 'adresse email', 'adresse mail', 'mail', 'courriel'],
+                'address' => ['situation geographique', 'situation geo', 'adresse', 'address', 'adresse geographique', 'localisation', 'ville', 'commune', 'quartier', 'siege', 'lieu', 'zone'],
             ],
             'fournisseurs' => [
-                'name' => ['fournisseur', 'fournisseurs', 'raison sociale', 'nom', 'name', 'societe', 'entreprise'],
-                'activity_domain' => ['domaine', 'domaine d activite', 'domaine d acivite', 'activite', 'secteur', 'categorie'],
-                'contact_name' => ['contact', 'nom du contact', 'interlocuteur', 'responsable'],
-                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'telephone principal'],
+                'name' => ['fournisseur', 'fournisseurs', 'raison sociale', 'entreprise', 'societe', 'denomination', 'nom', 'name'],
+                'activity_domain' => ['domaine', 'activite', 'acivite', 'secteur', 'categorie', 'specialite'],
+                'contact_name' => ['referent', 'contact', 'interlocuteur', 'responsable', 'gerant', 'commercial'],
+                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'cel', 'mobile', 'fixe'],
                 'whatsapp' => ['whatsapp', 'wa'],
-                'email' => ['email', 'e-mail', 'adresse email', 'mail', 'courriel'],
-                'address' => ['adresse', 'address', 'situation geographique', 'adresse geographique', 'localisation', 'ville'],
-                'products_supplied' => ['produits', 'produits fournis', 'articles', 'specialite'],
-                'notes' => ['observations', 'observation', 'notes', 'remarques'],
+                'email' => ['email', 'e mail', 'adresse email', 'adresse mail', 'mail', 'courriel'],
+                'address' => ['situation geographique', 'situation geo', 'adresse', 'address', 'localisation', 'ville', 'commune', 'quartier', 'siege'],
+                'products_supplied' => ['produits', 'produit', 'articles', 'article', 'prestations', 'gamme'],
+                'notes' => ['observations', 'observation', 'notes', 'note', 'remarques', 'commentaire'],
             ],
             'produits' => [
-                'name' => ['nom', 'designation', 'produit', 'article', 'libelle', 'name', 'intitule'],
-                'description' => ['description', 'details', 'caracteristiques', 'observations'],
-                'price' => ['prix', 'prix unitaire', 'prix unitaire ht', 'pu', 'pu ht', 'prix ht', 'tarif', 'price', 'montant'],
+                'name' => ['designation', 'produit', 'produits', 'article', 'articles', 'libelle', 'intitule', 'nom', 'name', 'service'],
+                'description' => ['description', 'details', 'caracteristiques', 'observations', 'note', 'reference'],
+                'price' => ['prix', 'pu', 'tarif', 'price', 'montant', 'cout'],
             ],
         };
 
         $bestIdx = 0;
         $bestMap = [];
+        $bestScore = 0;
 
-        foreach (array_slice($rows, 0, 10, true) as $idx => $row) {
+        foreach (array_slice($rows, 0, 25, true) as $idx => $row) {
             $map = [];
+            $score = 0;
             foreach ($row as $colIndex => $cell) {
                 $norm = trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::ascii(mb_strtolower(trim($cell)))));
-                if ($norm === '') {
+                if ($norm === '' || strlen($norm) > 60) {
                     continue;
                 }
                 foreach ($aliases as $field => $candidates) {
                     if (isset($map[$field])) {
                         continue;
                     }
+                    // 1. Correspondance exacte (prioritaire)
                     if (in_array($norm, $candidates, true)) {
                         $map[$field] = $colIndex;
+                        $score += 3;
+
+                        continue;
+                    }
+                    // 2. Correspondance partielle tolérante (ex: "N° Tel", "Situation géo", "Nom du référent")
+                    foreach ($candidates as $cand) {
+                        if (strlen($cand) >= 3 && str_contains($norm, $cand)) {
+                            $map[$field] = $colIndex;
+                            $score += 2;
+                            break;
+                        }
                     }
                 }
             }
-            if ((isset($map['name']) || isset($map['company'])) && count($map) > count($bestMap)) {
+
+            if ((isset($map['name']) || isset($map['company'])) && $score > $bestScore) {
                 $bestIdx = $idx;
                 $bestMap = $map;
+                $bestScore = $score;
+            }
+        }
+
+        // Repli intelligent si aucune ligne d'en-tête standard n'a été trouvée :
+        // on utilise la première ligne ayant au moins 2 colonnes remplies et la 1re colonne comme Nom/Entreprise.
+        if ($bestMap === []) {
+            foreach (array_slice($rows, 0, 10, true) as $idx => $row) {
+                $nonEmptyCols = [];
+                foreach ($row as $colIndex => $cell) {
+                    if (trim($cell) !== '') {
+                        $nonEmptyCols[] = $colIndex;
+                    }
+                }
+                if (count($nonEmptyCols) >= 1) {
+                    $bestIdx = $idx;
+                    $bestMap['name'] = $nonEmptyCols[0];
+                    if ($target === 'clients') {
+                        $bestMap['company'] = $nonEmptyCols[0];
+                    }
+                    break;
+                }
             }
         }
 
@@ -349,16 +389,18 @@ class EntityExcelImportController extends Controller
             }
             [$primaryEmail] = $this->splitMulti($this->cell($row, $colMap, 'email'));
             $validEmail = $primaryEmail && filter_var($primaryEmail, FILTER_VALIDATE_EMAIL) ? $primaryEmail : null;
+            $referent = $this->cell($row, $colMap, 'referent');
 
             $out[] = [
                 'line' => $headerIdx + $offset + 2,
-                'name' => Str::limit($name, 150, ''),
-                'company' => $company !== '' ? Str::limit($company, 150, '') : Str::limit($name, 150, ''),
+                'name' => Str::limit($company !== '' ? $company : $name, 150, ''),
+                'company' => Str::limit($company !== '' ? $company : $name, 150, ''),
+                'referent' => $referent !== '' ? Str::limit($referent, 150, '') : null,
                 'country' => ($c = $this->cell($row, $colMap, 'country')) !== '' ? Str::limit($c, 100, '') : 'Côte d’Ivoire',
                 'phone' => ($p = $this->cell($row, $colMap, 'phone')) !== '' ? Str::limit(str_replace(["\r\n", "\n"], ' / ', $p), 40, '') : null,
                 'email' => $validEmail,
                 'address' => ($a = $this->cell($row, $colMap, 'address')) !== '' ? Str::limit($a, 255, '') : null,
-                'exists' => in_array(mb_strtolower($name), $existing, true),
+                'exists' => in_array(mb_strtolower($company !== '' ? $company : $name), $existing, true),
                 'valid' => true,
             ];
         }

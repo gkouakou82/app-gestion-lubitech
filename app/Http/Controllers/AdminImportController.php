@@ -100,6 +100,7 @@ class AdminImportController extends Controller
                         if ($updateExisting) {
                             $existing->update(array_filter([
                                 'company' => $row['company'],
+                                'referent' => $row['referent'] ?? null,
                                 'country' => $row['country'],
                                 'phone' => $row['phone'],
                                 'email' => $row['email'],
@@ -113,11 +114,11 @@ class AdminImportController extends Controller
                         Client::create([
                             'name' => $row['name'],
                             'company' => $row['company'],
+                            'referent' => $row['referent'] ?? null,
                             'country' => $row['country'],
                             'phone' => $row['phone'],
                             'email' => $row['email'],
                             'address' => $row['address'],
-                            'created_by' => auth()->id(),
                         ]);
                         $created++;
                     }
@@ -200,33 +201,36 @@ class AdminImportController extends Controller
     {
         $aliases = $target === 'clients'
             ? [
-                'name' => ['nom', 'nom complet', 'nom et prenom', 'client', 'clients', 'name', 'contact', 'interlocuteur', 'raison sociale'],
-                'company' => ['entreprise', 'societe', 'company', 'organisation', 'etablissement'],
+                'company' => ['entreprise', 'raison sociale', 'societe', 'company', 'denomination', 'organisation', 'etablissement'],
+                'name' => ['nom', 'nom complet', 'nom et prenom', 'client', 'clients', 'name', 'entreprise', 'raison sociale', 'societe'],
+                'referent' => ['referent', 'interlocuteur', 'contact', 'responsable', 'gerant', 'dirigeant'],
                 'country' => ['pays', 'country'],
-                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'contact tel', 'cel', 'mobile'],
-                'email' => ['email', 'e-mail', 'adresse email', 'mail', 'courriel'],
-                'address' => ['adresse', 'address', 'adresse geographique', 'localisation', 'ville', 'siege'],
+                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'contact tel', 'cel', 'mobile', 'fixe'],
+                'email' => ['email', 'e mail', 'adresse email', 'adresse mail', 'mail', 'courriel'],
+                'address' => ['situation geographique', 'situation geo', 'adresse', 'address', 'adresse geographique', 'localisation', 'ville', 'commune', 'quartier', 'siege'],
             ]
             : [
                 'name' => ['fournisseur', 'fournisseurs', 'raison sociale', 'nom', 'name', 'societe', 'entreprise'],
-                'activity_domain' => ['domaine', 'domaine d activite', 'domaine d acivite', 'activite', 'secteur', 'categorie'],
-                'contact_name' => ['contact', 'nom du contact', 'interlocuteur', 'responsable'],
-                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'telephone principal'],
+                'activity_domain' => ['domaine', 'activite', 'acivite', 'secteur', 'categorie'],
+                'contact_name' => ['referent', 'contact', 'interlocuteur', 'responsable'],
+                'phone' => ['tel', 'telephone', 'num de tel', 'numero', 'phone', 'cel', 'mobile', 'fixe'],
                 'whatsapp' => ['whatsapp', 'wa'],
-                'email' => ['email', 'e-mail', 'adresse email', 'mail', 'courriel'],
-                'address' => ['adresse', 'address', 'adresse geographique', 'localisation', 'ville'],
-                'products_supplied' => ['produits', 'produits fournis', 'articles', 'specialite'],
-                'notes' => ['observations', 'observation', 'notes', 'remarques', 'commentaire'],
+                'email' => ['email', 'e mail', 'adresse email', 'adresse mail', 'mail', 'courriel'],
+                'address' => ['situation geographique', 'situation geo', 'adresse', 'address', 'localisation', 'ville', 'commune'],
+                'products_supplied' => ['produits', 'produit', 'articles', 'article', 'specialite'],
+                'notes' => ['observations', 'observation', 'notes', 'note', 'remarques', 'commentaire'],
             ];
 
         $bestIdx = 0;
         $bestMap = [];
+        $bestScore = 0;
 
-        foreach (array_slice($rows, 0, 10, true) as $idx => $row) {
+        foreach (array_slice($rows, 0, 25, true) as $idx => $row) {
             $map = [];
+            $score = 0;
             foreach ($row as $colIndex => $cell) {
                 $norm = $this->normalizeHeader($cell);
-                if ($norm === '') {
+                if ($norm === '' || strlen($norm) > 60) {
                     continue;
                 }
                 foreach ($aliases as $field => $candidates) {
@@ -235,13 +239,35 @@ class AdminImportController extends Controller
                     }
                     if (in_array($norm, $candidates, true)) {
                         $map[$field] = $colIndex;
-                        break;
+                        $score += 3;
+
+                        continue;
+                    }
+                    foreach ($candidates as $cand) {
+                        if (strlen($cand) >= 3 && str_contains($norm, $cand)) {
+                            $map[$field] = $colIndex;
+                            $score += 2;
+                            break;
+                        }
                     }
                 }
             }
-            if (isset($map['name']) && count($map) > count($bestMap)) {
+            if ((isset($map['name']) || isset($map['company'])) && $score > $bestScore) {
                 $bestIdx = $idx;
                 $bestMap = $map;
+                $bestScore = $score;
+            }
+        }
+
+        if ($bestMap === []) {
+            foreach (array_slice($rows, 0, 10, true) as $idx => $row) {
+                foreach ($row as $colIndex => $cell) {
+                    if (trim($cell) !== '') {
+                        $bestIdx = $idx;
+                        $bestMap['name'] = $colIndex;
+                        break 2;
+                    }
+                }
             }
         }
 
@@ -276,6 +302,7 @@ class AdminImportController extends Controller
                 'line' => $headerIdx + $offset + 2,
                 'name' => Str::limit($name, 150, ''),
                 'company' => $company !== '' ? Str::limit($company, 150, '') : null,
+                'referent' => ($r = $this->cell($row, $colMap, 'referent')) !== '' ? Str::limit($r, 150, '') : null,
                 'country' => ($c = $this->cell($row, $colMap, 'country')) !== '' ? Str::limit($c, 100, '') : null,
                 'phone' => ($p = $this->cell($row, $colMap, 'phone')) !== '' ? Str::limit(str_replace(["\r\n", "\n"], ' / ', $p), 60, '') : null,
                 'email' => $validEmail,

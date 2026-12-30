@@ -108,4 +108,33 @@ class AdminImportTest extends TestCase
         $this->actingAs($admin)->get(route('admin.imports.template', 'suppliers'))->assertOk();
         $this->actingAs($seller)->get(route('admin.imports.index'))->assertRedirect('/connexion');
     }
+
+    public function test_entity_client_import_handles_title_rows_referent_and_flexible_headers(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_admin' => true]);
+
+        $csv = "LISTE DES CLIENTS LUBITECH 2026\n"
+            ."Export interne\n"
+            ."Raison sociale;Référent;Ville;N° Tel;Adresse Mail\n"
+            ."KAJY-TECHNOLOGIE;M. Gregoire;Abidjan Yopougon;0707010203;contact@kajy.ci\n";
+
+        $file = UploadedFile::fake()->createWithContent('clients_flexible.csv', $csv);
+
+        $this->actingAs($admin)
+            ->post(route('excel-import.preview', 'clients'), ['file' => $file, 'update_existing' => '1'])
+            ->assertRedirect(route('excel-import.form', 'clients'));
+
+        $this->actingAs($admin)
+            ->post(route('excel-import.confirm', 'clients'))
+            ->assertRedirect(route('clients.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('clients', [
+            'company' => 'KAJY-TECHNOLOGIE',
+            'referent' => 'M. Gregoire',
+            'address' => 'Abidjan Yopougon',
+            'phone' => '0707010203',
+            'email' => 'contact@kajy.ci',
+        ]);
+    }
 }

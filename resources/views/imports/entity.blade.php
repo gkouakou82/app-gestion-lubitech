@@ -49,7 +49,7 @@
                 <table class="data-table">
                     <thead>
                         @if($target === 'clients')
-                            <tr><th>Ligne</th><th>Entreprise</th><th>Pays</th><th>Situation géographique</th><th>Téléphone</th><th>E-mail</th><th>Statut</th></tr>
+                            <tr><th>Ligne</th><th>Entreprise</th><th>Référent</th><th>Pays</th><th>Situation géographique</th><th>Téléphone</th><th>E-mail</th><th>Statut</th></tr>
                         @elseif($target === 'fournisseurs')
                             <tr><th>Ligne</th><th>Fournisseur</th><th>Domaine d’activité</th><th>Téléphones</th><th>E-mails</th><th>Produits / Obs.</th><th>Statut</th></tr>
                         @else
@@ -62,6 +62,7 @@
                                 <tr>
                                     <td>{{ $row['line'] }}</td>
                                     <td class="table-primary">{{ $row['company'] ?: $row['name'] }}</td>
+                                    <td>{{ $row['referent'] ?: '—' }}</td>
                                     <td>{{ $row['country'] ?: '—' }}</td>
                                     <td>{{ $row['address'] ?: '—' }}</td>
                                     <td>{{ $row['phone'] ?: '—' }}</td>

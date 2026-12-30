@@ -13,11 +13,14 @@
     <div class="panel">
         <div class="panel-head"><div class="panel-title">Liste des clients</div><span class="badge badge-gray">{{ $clients->total() }} client(s)</span></div>
         <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Nom / entreprise</th><th>Situation géographique</th><th>Téléphone</th><th>E-mail</th><th>Devis</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Entreprise / Référent</th><th>Situation géographique</th><th>Téléphone</th><th>E-mail</th><th>Devis</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse($clients as $client)
                 <tr>
-                    <td><div class="table-primary">{{ $client->name }}</div>@if($client->company)<div class="table-muted">{{ $client->company }}</div>@endif</td>
+                    <td>
+                        <div class="table-primary">{{ $client->company ?: $client->name }}</div>
+                        @if($client->referent)<div class="table-muted">Référent : {{ $client->referent }}</div>@elseif($client->company && $client->name !== $client->company)<div class="table-muted">{{ $client->name }}</div>@endif
+                    </td>
                     <td>{{ $client->address ?: '—' }}@if($client->country)<div class="table-muted">{{ $client->country }}</div>@endif</td>
                     <td>{{ $client->phone ?: '—' }}</td><td>{{ $client->email ?: '—' }}</td><td>{{ $client->devis_count }}</td>
                     <td><div class="row-actions">
