@@ -6,6 +6,9 @@
             <h1>Fournisseurs ({{ $suppliers->total() }})</h1>
             <p>Répertoire complet des fournisseurs par domaine d’activité, contacts, coordonnées, produits fournis et historique.</p>
         </div>
+        @if(auth()->user()->hasStockPermission('create'))
+            <a href="{{ route('excel-import.form', 'fournisseurs') }}" class="btn btn-primary">📥 Importer Excel</a>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('stock.suppliers.index') }}" class="panel" style="margin-bottom:16px">

@@ -15,6 +15,7 @@ use App\Http\Controllers\ClientVisitController;
 use App\Http\Controllers\CompanyLogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevisController;
+use App\Http\Controllers\EntityExcelImportController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\ModuleManagementController;
 use App\Http\Controllers\ModulePermissionController;
@@ -125,6 +126,18 @@ Route::middleware(['auth', 'session.version'])->group(function () {
     Route::get('/proformas/archives', [ProformaArchiveController::class, 'index'])
         ->middleware('submenu:proforma.dashboard:voir,proforma.list:voir,proforma.orders:voir,proforma.deliveries:voir')
         ->name('proforma.archives');
+
+    // Import Excel direct (Clients, Fournisseurs, Produits)
+    Route::get('/import-excel/{target}', [EntityExcelImportController::class, 'form'])
+        ->whereIn('target', ['clients', 'fournisseurs', 'produits'])->name('excel-import.form');
+    Route::post('/import-excel/{target}/previsualiser', [EntityExcelImportController::class, 'preview'])
+        ->whereIn('target', ['clients', 'fournisseurs', 'produits'])
+        ->middleware('throttle:10,1')->name('excel-import.preview');
+    Route::post('/import-excel/{target}/confirmer', [EntityExcelImportController::class, 'confirm'])
+        ->whereIn('target', ['clients', 'fournisseurs', 'produits'])
+        ->middleware('throttle:10,1')->name('excel-import.confirm');
+    Route::get('/import-excel/{target}/modele', [EntityExcelImportController::class, 'template'])
+        ->whereIn('target', ['clients', 'fournisseurs', 'produits'])->name('excel-import.template');
 
     Route::get('/clients', [ClientController::class, 'index'])
         ->middleware('submenu:proforma.clients:voir')->name('clients.index');

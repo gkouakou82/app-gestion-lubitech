@@ -9,6 +9,7 @@ use App\Models\Stock\StockLocation;
 use App\Models\Stock\StockMovement;
 use App\Models\Stock\StockSetting;
 use App\Models\Stock\StockSupplier;
+use App\Support\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -208,28 +209,36 @@ class StockArticleController extends Controller
     public function importPreview(Request $request): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'max:10240'],
         ]);
 
-        $lines = file($request->file('file')->getRealPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if (! $lines || count($lines) < 2) {
+        $file = $request->file('file');
+        $ext = strtolower((string) $file->getClientOriginalExtension());
+        if (! in_array($ext, ['xlsx', 'xls', 'ods', 'csv', 'txt', 'tsv', 'xml'], true)) {
+            return back()->with('error', 'Format non supporté. Utilisez un fichier Excel (.xlsx, .xls, .ods, .xml) ou CSV/TXT.');
+        }
+
+        try {
+            $rawRows = SpreadsheetReader::read($file->getRealPath(), $ext);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        if (count($rawRows) < 2) {
             return back()->with('error', 'Le fichier doit contenir une ligne d’en-tête et au moins un article.');
         }
 
-        $firstLine = preg_replace('/^\xEF\xBB\xBF/', '', $lines[0]);
-        $delimiter = str_contains($firstLine, ';') ? ';' : ',';
-        $headers = array_map(fn ($h) => strtolower(trim($h)), str_getcsv($firstLine, $delimiter));
+        $headers = array_map(fn ($h) => strtolower(trim((string) $h)), $rawRows[0]);
 
         $existingNames = StockArticle::pluck('name')->map(fn ($n) => mb_strtolower(trim($n)))->all();
         $existingBarcodes = StockArticle::whereNotNull('barcode')->pluck('barcode')->all();
         $seenInFile = [];
         $rows = [];
 
-        foreach (array_slice($lines, 1) as $idx => $line) {
-            $values = str_getcsv($line, $delimiter);
+        foreach (array_slice($rawRows, 1) as $idx => $values) {
             $mapped = [];
             foreach ($headers as $i => $key) {
-                $mapped[$key] = isset($values[$i]) ? trim($values[$i]) : '';
+                $mapped[$key] = isset($values[$i]) ? trim((string) $values[$i]) : '';
             }
 
             $name = $mapped['designation'] ?? $mapped['name'] ?? $mapped['nom'] ?? '';

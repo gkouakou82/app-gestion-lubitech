@@ -8,7 +8,7 @@
         </div>
         <div class="row-actions">
             @if(auth()->user()->hasStockPermission('create'))
-                <a href="{{ route('stock.articles.import') }}" class="btn btn-secondary">Importer Excel / CSV</a>
+                <a href="{{ route('stock.articles.import') }}" class="btn btn-secondary">📥 Importer Excel</a>
                 <a href="{{ route('stock.articles.create') }}" class="btn btn-primary">+ Nouvel article</a>
             @endif
         </div>

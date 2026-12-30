@@ -11,11 +11,11 @@
 
     <form method="POST" action="{{ route('stock.articles.import.preview') }}" enctype="multipart/form-data" class="panel" style="margin-bottom:18px">
         @csrf
-        <div class="panel-head"><div class="panel-title">1. Charger le fichier CSV (exporté depuis Excel, séparateur « ; » ou « , »)</div></div>
+        <div class="panel-head"><div class="panel-title">1. Charger le fichier Excel ou CSV (.xlsx, .ods, .csv, .txt, .xml, .xls)</div></div>
         <div class="panel-body" style="display:grid;gap:12px">
             <div class="table-muted">Colonnes reconnues : <code>designation;categorie;marque;unite;quantite_initiale;seuil_minimum;prix_achat;prix_vente;code_barres</code></div>
             <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-                <div class="field" style="flex:1 1 260px"><label for="file">Fichier CSV / Excel *</label><input id="file" type="file" name="file" accept=".csv,.txt" class="input" required></div>
+                <div class="field" style="flex:1 1 260px"><label for="file">Fichier Excel / CSV *</label><input id="file" type="file" name="file" accept=".xlsx,.xls,.ods,.csv,.txt,.tsv,.xml" class="input" required></div>
                 <button class="btn btn-primary">Analyser et vérifier les doublons</button>
             </div>
         </div>

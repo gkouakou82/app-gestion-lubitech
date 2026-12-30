@@ -4,7 +4,10 @@
     <div class="page-heading">
         <div><h1>Produits & services</h1><p>Gérez votre catalogue pour accélérer la création des devis.</p></div>
         @if(auth()->user()->canSubmenuAction('proforma.products', 'creer'))
-            <a href="{{ route('products.create') }}" class="btn btn-primary">＋ Ajouter au catalogue</a>
+            <div class="row-actions">
+                <a href="{{ route('excel-import.form', 'produits') }}" class="btn btn-secondary">📥 Importer Excel</a>
+                <a href="{{ route('products.create') }}" class="btn btn-primary">＋ Ajouter au catalogue</a>
+            </div>
         @endif
     </div>
     <div class="panel">

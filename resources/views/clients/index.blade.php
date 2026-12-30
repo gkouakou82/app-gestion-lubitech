@@ -4,7 +4,10 @@
     <div class="page-heading">
         <div><h1>Clients</h1><p>Centralisez les coordonnées et le suivi de vos clients.</p></div>
         @if(auth()->user()->canSubmenuAction('proforma.clients', 'creer'))
-            <a href="{{ route('clients.create') }}" class="btn btn-primary">＋ Nouveau client</a>
+            <div class="row-actions">
+                <a href="{{ route('excel-import.form', 'clients') }}" class="btn btn-secondary">📥 Importer Excel</a>
+                <a href="{{ route('clients.create') }}" class="btn btn-primary">＋ Nouveau client</a>
+            </div>
         @endif
     </div>
     <div class="panel">
